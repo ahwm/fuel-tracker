@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FuelTracker.ViewModels"
+             xmlns:views="clr-namespace:FuelTracker.Views"
+             x:Class="FuelTracker.Views.EntriesPage"
+             x:DataType="vm:EntriesViewModel"
+             Title="{Binding Title}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Add" Command="{Binding AddCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <CollectionView ItemsSource="{Binding Entries}"
+                    SelectionMode="None"
+                    Margin="16,0">
+        <CollectionView.ItemsLayout>
+            <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+        </CollectionView.ItemsLayout>
+
+        <CollectionView.Header>
+            <BoxView HeightRequest="8" Color="Transparent" />
+        </CollectionView.Header>
+
+        <CollectionView.Footer>
+            <BoxView HeightRequest="16" Color="Transparent" />
+        </CollectionView.Footer>
+
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="vm:EntryRow">
+                <views:EntryRowView>
+                    <views:EntryRowView.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnEntryTapped" />
+                    </views:EntryRowView.GestureRecognizers>
+                </views:EntryRowView>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+
+        <CollectionView.EmptyView>
+            <Label Text="No entries yet."
+                   Style="{StaticResource Muted}"
+                   HorizontalTextAlignment="Center"
+                   Margin="0,48" />
+        </CollectionView.EmptyView>
+    </CollectionView>
+
+</ContentPage>

@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FuelTracker.ViewModels"
+             xmlns:views="clr-namespace:FuelTracker.Views"
+             xmlns:controls="clr-namespace:FuelTracker.Controls"
+             x:Class="FuelTracker.Views.VehicleDetailPage"
+             x:DataType="vm:VehicleDetailViewModel"
+             Title="{Binding Title}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Edit" Command="{Binding EditVehicleCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="16">
+
+            <!-- Vehicle -->
+            <VerticalStackLayout Spacing="4">
+                <Label Text="{Binding Title}" Style="{StaticResource Heading}" />
+                <Label Text="{Binding Description}"
+                       Style="{StaticResource Muted}"
+                       IsVisible="{Binding Description, Converter={StaticResource HasText}}" />
+                <Label Text="{Binding Identity}"
+                       Style="{StaticResource Caption}"
+                       IsVisible="{Binding Identity, Converter={StaticResource HasText}}" />
+                <Label Text="{Binding Notes}"
+                       Style="{StaticResource Caption}"
+                       IsVisible="{Binding Notes, Converter={StaticResource HasText}}" />
+            </VerticalStackLayout>
+
+            <!-- Add buttons. Hidden ones take no space. -->
+            <FlexLayout Direction="Row" Margin="-4,0">
+                <Button Text="⛽  Add fill-up"
+                        BackgroundColor="{StaticResource Fuel}"
+                        Command="{Binding AddFuelCommand}"
+                        IsVisible="{Binding CanAddFuel}"
+                        FlexLayout.Grow="1"
+                        FlexLayout.Basis="0"
+                        Margin="4,0" />
+                <Button Text="⚡  Add charge"
+                        BackgroundColor="{StaticResource Charge}"
+                        Command="{Binding AddChargeCommand}"
+                        IsVisible="{Binding CanAddCharge}"
+                        FlexLayout.Grow="1"
+                        FlexLayout.Basis="0"
+                        Margin="4,0" />
+            </FlexLayout>
+
+            <!-- Stats -->
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sections}" Spacing="16">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StatSection">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="10">
+                                <HorizontalStackLayout Spacing="8">
+                                    <BoxView WidthRequest="4" HeightRequest="18" CornerRadius="2"
+                                             Color="{Binding Accent}" VerticalOptions="Center" />
+                                    <Label Text="{Binding Title}" Style="{StaticResource SectionTitle}" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+
+                                <Label Text="{Binding Note}"
+                                       Style="{StaticResource Muted}"
+                                       IsVisible="{Binding Note, Converter={StaticResource HasText}}" />
+
+                                <VerticalStackLayout BindableLayout.ItemsSource="{Binding Rows}" Spacing="10">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:StatRow">
+                                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                                <VerticalStackLayout Spacing="1">
+                                                    <Label Text="{Binding Left.Label}" Style="{StaticResource Caption}" />
+                                                    <Label Text="{Binding Left.Value}" Style="{StaticResource StatValue}" />
+                                                </VerticalStackLayout>
+                                                <VerticalStackLayout Grid.Column="1" Spacing="1">
+                                                    <Label Text="{Binding Right.Label}" Style="{StaticResource Caption}" />
+                                                    <Label Text="{Binding Right.Value}" Style="{StaticResource StatValue}" />
+                                                </VerticalStackLayout>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+
+                                <controls:EfficiencyChartView IsVisible="{Binding HasChart}"
+                                                              Values="{Binding Chart}"
+                                                              LineColor="{Binding Accent}"
+                                                              TextColor="{AppThemeBinding Light={StaticResource MutedLight}, Dark={StaticResource MutedDark}}"
+                                                              HeightRequest="150"
+                                                              Margin="0,6,0,0" />
+                                <Label Text="{Binding ChartCaption}"
+                                       Style="{StaticResource Caption}"
+                                       IsVisible="{Binding HasChart}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- History -->
+            <Label Text="Recent entries"
+                   Style="{StaticResource SectionTitle}"
+                   Margin="0,8,0,0"
+                   IsVisible="{Binding HasEntries}" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding RecentEntries}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EntryRow">
+                        <views:EntryRowView>
+                            <views:EntryRowView.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnEntryTapped" />
+                            </views:EntryRowView.GestureRecognizers>
+                        </views:EntryRowView>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <Button Text="{Binding SeeAllText}"
+                    Style="{StaticResource OutlineButton}"
+                    Command="{Binding SeeAllCommand}"
+                    IsVisible="{Binding HasMoreEntries}" />
+
+            <Label Text="No entries yet. Add your first fill-up or charge above."
+                   Style="{StaticResource Muted}"
+                   HorizontalTextAlignment="Center"
+                   Margin="0,16"
+                   IsVisible="{Binding HasEntries, Converter={StaticResource Not}}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

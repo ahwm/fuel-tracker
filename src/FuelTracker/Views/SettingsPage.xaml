@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FuelTracker.ViewModels"
+             xmlns:local="clr-namespace:FuelTracker"
+             x:Class="FuelTracker.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Settings">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="16">
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Backup" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Export saves a copy of all your vehicles and entries as one file. You choose where it goes, like Files, iCloud Drive or Google Drive. Import replaces everything on this device with a backup."
+                           Style="{StaticResource Muted}" />
+                    <Button Text="Export backup" Command="{Binding ExportCommand}" Margin="0,6,0,0" />
+                    <Button Text="Import backup" Command="{Binding ImportCommand}" Style="{StaticResource OutlineButton}" />
+                    <ActivityIndicator IsRunning="{Binding IsWorking}" IsVisible="{Binding IsWorking}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Units for new vehicles" Style="{StaticResource SectionTitle}" />
+                    <Label Text="Each vehicle keeps its own units. Change them on the vehicle's edit screen."
+                           Style="{StaticResource Muted}"
+                           Margin="0,6,0,0" />
+
+                    <Label Text="Distance" Style="{StaticResource FieldLabel}" />
+                    <Picker Title="Distance"
+                            ItemsSource="{x:Static local:Choices.DistanceUnits}"
+                            SelectedIndex="{Binding DistanceUnitIndex}" />
+
+                    <Label Text="Fuel volume" Style="{StaticResource FieldLabel}" />
+                    <Picker Title="Fuel volume"
+                            ItemsSource="{x:Static local:Choices.VolumeUnits}"
+                            SelectedIndex="{Binding VolumeUnitIndex}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="About" Style="{StaticResource SectionTitle}" />
+                    <Label Text="No account needed. Your data stays on this device unless you export it."
+                           Style="{StaticResource Muted}" />
+                    <Label Text="{Binding Version}" Style="{StaticResource Caption}" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

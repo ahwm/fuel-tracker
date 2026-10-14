@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:FuelTracker.ViewModels"
+             xmlns:local="clr-namespace:FuelTracker"
+             x:Class="FuelTracker.Views.VehicleEditPage"
+             x:DataType="vm:VehicleEditViewModel"
+             Title="{Binding PageTitle}">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Save" Command="{Binding SaveCommand}" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="16">
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Nickname" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <Entry Text="{Binding Name}" Placeholder="e.g. Daily driver (optional)" />
+
+                    <Label Text="Year" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Year}" Keyboard="Numeric" Placeholder="2021" MaxLength="4" />
+
+                    <Label Text="Make" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Make}" Placeholder="Toyota" Keyboard="Text" />
+
+                    <Label Text="Model" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Model}" Placeholder="RAV4" Keyboard="Text" />
+
+                    <Label Text="Trim" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding Trim}" Placeholder="XLE" Keyboard="Text" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="VIN" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <Entry Text="{Binding Vin}"
+                           Placeholder="17 characters"
+                           TextTransform="Uppercase"
+                           IsSpellCheckEnabled="False"
+                           IsTextPredictionEnabled="False"
+                           MaxLength="17" />
+
+                    <Label Text="License plate" Style="{StaticResource FieldLabel}" />
+                    <Entry Text="{Binding LicensePlate}"
+                           TextTransform="Uppercase"
+                           IsSpellCheckEnabled="False"
+                           IsTextPredictionEnabled="False" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Powertrain" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <Picker Title="Powertrain"
+                            ItemsSource="{x:Static local:Choices.Powertrains}"
+                            SelectedIndex="{Binding PowertrainIndex}" />
+
+                    <Label Text="Distance" Style="{StaticResource FieldLabel}" />
+                    <Picker Title="Distance"
+                            ItemsSource="{x:Static local:Choices.DistanceUnits}"
+                            SelectedIndex="{Binding DistanceUnitIndex}" />
+
+                    <Label Text="Fuel volume" Style="{StaticResource FieldLabel}" IsVisible="{Binding UsesFuel}" />
+                    <Picker Title="Fuel volume"
+                            ItemsSource="{x:Static local:Choices.VolumeUnits}"
+                            SelectedIndex="{Binding VolumeUnitIndex}"
+                            IsVisible="{Binding UsesFuel}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout>
+                    <Label Text="Notes" Style="{StaticResource FieldLabel}" Margin="0" />
+                    <Editor Text="{Binding Notes}" AutoSize="TextChanges" Placeholder="Tire size, oil type, anything" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Button Text="Save" Command="{Binding SaveCommand}" />
+
+            <Button Text="Delete vehicle"
+                    Style="{StaticResource DangerButton}"
+                    Command="{Binding DeleteCommand}"
+                    IsVisible="{Binding IsExisting}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

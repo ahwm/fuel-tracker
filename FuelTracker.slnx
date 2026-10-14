@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FuelTracker.Core/FuelTracker.Core.csproj" />
+    <Project Path="src/FuelTracker/FuelTracker.csproj">
+      <Deploy />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FuelTracker.Core.Tests/FuelTracker.Core.Tests.csproj" />
+  </Folder>
+</Solution>
