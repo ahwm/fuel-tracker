@@ -11,6 +11,9 @@
     <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource PageLight}, Dark={StaticResource PageDark}}" />
         <Setter Property="HideSoftInputOnTapped" Value="True" />
+        <!-- .NET 10 pages default to edge-to-edge. Keep content clear of the nav bar, notch,
+             Dynamic Island (left/right in landscape) and keyboard. -->
+        <Setter Property="SafeAreaEdges" Value="All" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
