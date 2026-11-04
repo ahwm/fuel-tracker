@@ -5,7 +5,8 @@
              xmlns:local="clr-namespace:FuelTracker"
              x:Class="FuelTracker.Views.SettingsPage"
              x:DataType="vm:SettingsViewModel"
-             Title="Settings">
+             Title="Settings"
+             SafeAreaEdges="Container">
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="16">

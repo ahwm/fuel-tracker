@@ -5,7 +5,8 @@
              xmlns:views="clr-namespace:FuelTracker.Views"
              x:Class="FuelTracker.Views.EntriesPage"
              x:DataType="vm:EntriesViewModel"
-             Title="{Binding Title}">
+             Title="{Binding Title}"
+             SafeAreaEdges="Container">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Add" Command="{Binding AddCommand}" />
