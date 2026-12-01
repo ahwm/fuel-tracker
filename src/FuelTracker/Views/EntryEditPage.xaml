@@ -5,7 +5,8 @@
              xmlns:local="clr-namespace:FuelTracker"
              x:Class="FuelTracker.Views.EntryEditPage"
              x:DataType="vm:EntryEditViewModel"
-             Title="{Binding PageTitle}">
+             Title="{Binding PageTitle}"
+             SafeAreaEdges="Container">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Save" Command="{Binding SaveCommand}" />

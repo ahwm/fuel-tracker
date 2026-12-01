@@ -4,7 +4,8 @@
              xmlns:vm="clr-namespace:FuelTracker.ViewModels"
              x:Class="FuelTracker.Views.VehiclesPage"
              x:DataType="vm:VehiclesViewModel"
-             Title="Vehicles">
+             Title="Vehicles"
+             SafeAreaEdges="Container">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Add" Command="{Binding AddVehicleCommand}" />

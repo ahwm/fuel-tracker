@@ -6,7 +6,8 @@
              xmlns:controls="clr-namespace:FuelTracker.Controls"
              x:Class="FuelTracker.Views.VehicleDetailPage"
              x:DataType="vm:VehicleDetailViewModel"
-             Title="{Binding Title}">
+             Title="{Binding Title}"
+             SafeAreaEdges="Container">
 
     <ContentPage.ToolbarItems>
         <ToolbarItem Text="Edit" Command="{Binding EditVehicleCommand}" />
