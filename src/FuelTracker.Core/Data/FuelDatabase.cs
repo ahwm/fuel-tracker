@@ -8,8 +8,11 @@ namespace FuelTracker.Core.Data;
 /// <summary>The app's single on-device SQLite database.</summary>
 public sealed class FuelDatabase(string databasePath)
 {
-    /// <summary>Stored in PRAGMA user_version. Bump when a change needs more than new columns.</summary>
-    public const int SchemaVersion = 1;
+    /// <summary>
+    /// Stored in PRAGMA user_version. Bump when older app versions can't read the data correctly,
+    /// so they refuse the backup instead. 2 added service entries.
+    /// </summary>
+    public const int SchemaVersion = 2;
 
     const SQLiteOpenFlags OpenFlags = SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.Create | SQLiteOpenFlags.FullMutex;
     static readonly byte[] SqliteHeader = Encoding.ASCII.GetBytes("SQLite format 3\0");

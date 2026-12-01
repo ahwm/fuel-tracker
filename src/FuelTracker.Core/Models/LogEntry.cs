@@ -2,7 +2,7 @@ using SQLite;
 
 namespace FuelTracker.Core.Models;
 
-/// <summary>A fill-up or an EV charge.</summary>
+/// <summary>A fill-up, an EV charge, or a service like an oil change.</summary>
 [Table("Entries")]
 public class LogEntry
 {
@@ -19,7 +19,7 @@ public class LogEntry
     /// <summary>In the vehicle's distance unit.</summary>
     public double Odometer { get; set; }
 
-    /// <summary>Gallons or liters for fuel (the vehicle's volume unit), kWh for charges.</summary>
+    /// <summary>Gallons or liters for fuel (the vehicle's volume unit), kWh for charges, 0 for services.</summary>
     public double Quantity { get; set; }
 
     public decimal? PricePerUnit { get; set; }
@@ -36,6 +36,9 @@ public class LogEntry
     public bool MissedPrevious { get; set; }
 
     public ChargerType? ChargerType { get; set; }
+
+    /// <summary>Set for <see cref="EntryKind.Service"/> entries.</summary>
+    public ServiceType? ServiceType { get; set; }
 
     public int? StartPercent { get; set; }
 

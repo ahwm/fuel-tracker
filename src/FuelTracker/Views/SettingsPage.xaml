@@ -45,6 +45,14 @@
                     <Label Text="About" Style="{StaticResource SectionTitle}" />
                     <Label Text="No account needed. Your data stays on this device unless you export it."
                            Style="{StaticResource Muted}" />
+                    <Label Text="{Binding SourceLink}"
+                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryOnDark}}"
+                           TextDecorations="Underline"
+                           Padding="0,4">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenSourceCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
                     <Label Text="{Binding Version}" Style="{StaticResource Caption}" />
                 </VerticalStackLayout>
             </Border>

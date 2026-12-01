@@ -13,6 +13,13 @@ public enum EntryKind
 {
     Fuel = 0,
     Charge = 1,
+    Service = 2,
+}
+
+/// <summary>What was done in a <see cref="EntryKind.Service"/> entry. Add new types at the end.</summary>
+public enum ServiceType
+{
+    OilChange = 0,
 }
 
 public enum DistanceUnit
@@ -43,4 +50,13 @@ public static class PowertrainExtensions
 
     public static bool UsesCharging(this Powertrain powertrain) =>
         powertrain is Powertrain.PlugInHybrid or Powertrain.Electric;
+}
+
+public static class ServiceTypeExtensions
+{
+    public static bool AppliesTo(this ServiceType service, Powertrain powertrain) => service switch
+    {
+        ServiceType.OilChange => powertrain.UsesFuel(),
+        _ => true,
+    };
 }

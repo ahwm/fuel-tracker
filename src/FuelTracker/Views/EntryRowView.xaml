@@ -25,11 +25,11 @@
             </VerticalStackLayout>
 
             <VerticalStackLayout Grid.Column="2" Spacing="2" VerticalOptions="Center">
-                <Label Text="{Binding Efficiency}"
+                <Label Text="{Binding Highlight}"
                        FontAttributes="Bold"
                        TextColor="{Binding Accent}"
                        HorizontalTextAlignment="End"
-                       IsVisible="{Binding Efficiency, Converter={StaticResource HasText}}" />
+                       IsVisible="{Binding Highlight, Converter={StaticResource HasText}}" />
                 <Label Text="{Binding Flag}"
                        Style="{StaticResource Caption}"
                        HorizontalTextAlignment="End"

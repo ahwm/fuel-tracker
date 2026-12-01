@@ -47,6 +47,14 @@
                         Margin="4,0" />
             </FlexLayout>
 
+            <Button Text="{Binding ServiceButtonText}"
+                    Style="{StaticResource OutlineButton}"
+                    TextColor="{StaticResource Service}"
+                    BorderColor="{StaticResource Service}"
+                    Command="{Binding AddServiceCommand}"
+                    IsVisible="{Binding CanAddService}"
+                    Margin="0,-8,0,0" />
+
             <!-- Stats -->
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Sections}" Spacing="16">
                 <BindableLayout.ItemTemplate>

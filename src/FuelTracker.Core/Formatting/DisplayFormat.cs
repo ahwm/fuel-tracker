@@ -33,6 +33,14 @@ public static class DisplayFormat
         return $"{value.ToString(format, Culture)} {unit}";
     }
 
+    /// <summary>"same day", "1 day" or "12 days".</summary>
+    public static string Days(int days) => days switch
+    {
+        0 => "same day",
+        1 => "1 day",
+        _ => $"{days.ToString("N0", Culture)} days",
+    };
+
     /// <summary>Plain number for an editable text field (no grouping separators).</summary>
     public static string ForEditing(double value) => value.ToString("0.###", Culture);
 

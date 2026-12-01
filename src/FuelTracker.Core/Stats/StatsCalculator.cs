@@ -36,11 +36,25 @@ public sealed class KindStats
     public EfficiencyPoint? Worst => Points.MinBy(p => p.DistancePerUnit);
 }
 
+public sealed class ServiceStats
+{
+    public required int EntryCount { get; init; }
+
+    public required decimal TotalCost { get; init; }
+
+    /// <summary>The most recent service of each type, by date.</summary>
+    public required IReadOnlyDictionary<ServiceType, LogEntry> LastByType { get; init; }
+
+    public LogEntry? Last(ServiceType type) => LastByType.GetValueOrDefault(type);
+}
+
 public sealed class VehicleStats
 {
     public KindStats? Fuel { get; init; }
 
     public KindStats? Charge { get; init; }
+
+    public ServiceStats? Service { get; init; }
 
     public int EntryCount { get; init; }
 
@@ -56,7 +70,12 @@ public sealed class VehicleStats
     public double DistanceTracked =>
         FirstOdometer is double first && LastOdometer is double last ? last - first : 0;
 
-    public KindStats? For(EntryKind kind) => kind == EntryKind.Fuel ? Fuel : Charge;
+    public KindStats? For(EntryKind kind) => kind switch
+    {
+        EntryKind.Fuel => Fuel,
+        EntryKind.Charge => Charge,
+        _ => null,
+    };
 }
 
 public static class StatsCalculator
@@ -74,15 +93,18 @@ public static class StatsCalculator
         var distance = last - first;
 
         // The first fill-up or charge of each kind paid for energy used before tracking began,
-        // so it's left out of cost per distance.
+        // so it's left out of cost per distance. Services all count.
         var costAfterFirst = all
+            .Where(e => e.Kind != EntryKind.Service)
             .GroupBy(e => e.Kind)
-            .Sum(group => Ordered(group).Skip(1).Sum(e => e.TotalCost ?? 0m));
+            .Sum(group => Ordered(group).Skip(1).Sum(e => e.TotalCost ?? 0m))
+            + all.Where(e => e.Kind == EntryKind.Service).Sum(e => e.TotalCost ?? 0m);
 
         return new VehicleStats
         {
             Fuel = ForKind(all, EntryKind.Fuel),
             Charge = ForKind(all, EntryKind.Charge),
+            Service = ForServices(all),
             EntryCount = all.Count,
             FirstOdometer = first,
             LastOdometer = last,
@@ -135,6 +157,48 @@ public static class StatsCalculator
         }
 
         return points;
+    }
+
+    /// <summary>
+    /// Maps each entry's id to the entry before it of the same kind (and service type), by date.
+    /// The first entry of each kind has no previous entry.
+    /// </summary>
+    public static IReadOnlyDictionary<int, LogEntry> PreviousEntries(IEnumerable<LogEntry> entries)
+    {
+        var previous = new Dictionary<int, LogEntry>();
+        foreach (var group in entries.GroupBy(e => (e.Kind, e.ServiceType)))
+        {
+            LogEntry? before = null;
+            foreach (var entry in group.OrderBy(e => e.Date).ThenBy(e => e.Odometer).ThenBy(e => e.Id))
+            {
+                if (before is not null)
+                {
+                    previous[entry.Id] = before;
+                }
+
+                before = entry;
+            }
+        }
+
+        return previous;
+    }
+
+    static ServiceStats? ForServices(List<LogEntry> all)
+    {
+        var services = all.Where(e => e.Kind == EntryKind.Service && e.ServiceType is not null).ToList();
+        if (services.Count == 0)
+        {
+            return null;
+        }
+
+        return new ServiceStats
+        {
+            EntryCount = services.Count,
+            TotalCost = services.Sum(e => e.TotalCost ?? 0m),
+            LastByType = services
+                .GroupBy(e => e.ServiceType!.Value)
+                .ToDictionary(g => g.Key, g => g.OrderBy(e => e.Date).ThenBy(e => e.Odometer).Last()),
+        };
     }
 
     static KindStats? ForKind(List<LogEntry> all, EntryKind kind)

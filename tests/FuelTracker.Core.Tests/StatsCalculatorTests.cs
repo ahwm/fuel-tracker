@@ -119,6 +119,64 @@ public class StatsCalculatorTests
         Assert.Equal(29.5m / 400m, stats.CostPerDistance);
     }
 
+    static LogEntry OilChange(double odometer, DateTime date, decimal? cost = null) => new()
+    {
+        Id = _nextId++,
+        Kind = EntryKind.Service,
+        ServiceType = ServiceType.OilChange,
+        Date = date,
+        Odometer = odometer,
+        TotalCost = cost,
+    };
+
+    [Fact]
+    public void Services_stay_out_of_efficiency_but_count_toward_cost()
+    {
+        var stats = StatsCalculator.Calculate(
+        [
+            Fuel(1000, 10, 30m), OilChange(1100, new DateTime(2026, 2, 1), 60m), Fuel(1300, 10, 30m),
+        ]);
+
+        Assert.Equal(30, Assert.Single(stats.Fuel!.Points).DistancePerUnit);
+        Assert.Equal(2, stats.Fuel.EntryCount);
+        Assert.Equal(120m, stats.TotalCost);
+        Assert.Equal(90m / 300m, stats.CostPerDistance);
+        Assert.Equal(1, stats.Service!.EntryCount);
+        Assert.Equal(60m, stats.Service.TotalCost);
+    }
+
+    [Fact]
+    public void Last_service_is_the_most_recent_by_date()
+    {
+        var stats = StatsCalculator.Calculate(
+        [
+            OilChange(5000, new DateTime(2026, 6, 1)), OilChange(2000, new DateTime(2026, 1, 1)),
+        ]);
+
+        Assert.Equal(5000, stats.Service!.Last(ServiceType.OilChange)!.Odometer);
+    }
+
+    [Fact]
+    public void Previous_entries_match_kind_and_go_by_date()
+    {
+        var firstFuel = Fuel(1000, 10);
+        firstFuel.Date = new DateTime(2026, 3, 1);
+        var charge = Charge(1100, 30);
+        charge.Date = new DateTime(2026, 3, 3);
+        var secondFuel = Fuel(1300, 10);
+        secondFuel.Date = new DateTime(2026, 3, 8);
+        var oil = OilChange(1200, new DateTime(2026, 3, 5));
+        var nextOil = OilChange(4200, new DateTime(2026, 6, 5));
+
+        var previous = StatsCalculator.PreviousEntries([secondFuel, oil, charge, nextOil, firstFuel]);
+
+        Assert.Same(firstFuel, previous[secondFuel.Id]);
+        Assert.Same(oil, previous[nextOil.Id]);
+        Assert.False(previous.ContainsKey(firstFuel.Id));
+        Assert.False(previous.ContainsKey(charge.Id));
+        Assert.False(previous.ContainsKey(oil.Id));
+    }
+
     [Fact]
     public void No_entries_gives_empty_stats()
     {

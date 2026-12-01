@@ -71,6 +71,29 @@ public sealed class FuelDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Saves_service_entries()
+    {
+        var db = new FuelDatabase(PathFor("app.db3"));
+        var vehicle = await AddVehicleAsync(db);
+        await db.SaveEntryAsync(new LogEntry
+        {
+            VehicleId = vehicle.Id,
+            Kind = EntryKind.Service,
+            ServiceType = ServiceType.OilChange,
+            Date = new DateTime(2026, 11, 1),
+            Odometer = 15000,
+            TotalCost = 64.99m,
+            Location = "Quick Lube",
+        });
+
+        var entry = Assert.Single(await db.GetEntriesAsync(vehicle.Id));
+
+        Assert.Equal(EntryKind.Service, entry.Kind);
+        Assert.Equal(ServiceType.OilChange, entry.ServiceType);
+        Assert.Equal(64.99m, entry.TotalCost);
+    }
+
+    [Fact]
     public async Task Vehicles_keep_separate_entries_and_delete_cascades()
     {
         var db = new FuelDatabase(PathFor("app.db3"));

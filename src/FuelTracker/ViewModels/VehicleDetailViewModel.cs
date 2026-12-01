@@ -13,6 +13,7 @@ public partial class VehicleDetailViewModel(FuelDatabase database) : ObservableO
     const int RecentLimit = 10;
 
     int _vehicleId;
+    List<AddOption> _serviceOptions = [];
 
     public ObservableCollection<StatSection> Sections { get; } = [];
 
@@ -36,6 +37,12 @@ public partial class VehicleDetailViewModel(FuelDatabase database) : ObservableO
 
     [ObservableProperty]
     public partial bool CanAddCharge { get; set; }
+
+    [ObservableProperty]
+    public partial bool CanAddService { get; set; }
+
+    [ObservableProperty]
+    public partial string? ServiceButtonText { get; set; }
 
     [ObservableProperty]
     public partial bool HasEntries { get; set; }
@@ -71,6 +78,9 @@ public partial class VehicleDetailViewModel(FuelDatabase database) : ObservableO
         Notes = vehicle.Notes;
         CanAddFuel = vehicle.Powertrain.UsesFuel();
         CanAddCharge = vehicle.Powertrain.UsesCharging();
+        _serviceOptions = AddOption.ServicesFor(vehicle).ToList();
+        CanAddService = _serviceOptions.Count > 0;
+        ServiceButtonText = _serviceOptions.Count == 1 ? $"🛢️  Log {_serviceOptions[0].Label.ToLowerInvariant()}" : "🔧  Log service";
 
         Sections.Clear();
         foreach (var section in StatSection.Build(vehicle, stats))
@@ -79,7 +89,7 @@ public partial class VehicleDetailViewModel(FuelDatabase database) : ObservableO
         }
 
         RecentEntries.Clear();
-        foreach (var row in EntryRow.CreateAll(entries.Take(RecentLimit), vehicle, stats))
+        foreach (var row in EntryRow.CreateAll(entries.Take(RecentLimit), entries, vehicle, stats))
         {
             RecentEntries.Add(row);
         }
@@ -94,6 +104,9 @@ public partial class VehicleDetailViewModel(FuelDatabase database) : ObservableO
 
     [RelayCommand]
     Task AddCharge() => Ui.GoTo($"{Routes.EntryEdit}?vehicleId={_vehicleId}&kind={EntryKind.Charge}");
+
+    [RelayCommand]
+    Task AddService() => AddOption.ChooseAndOpen(_serviceOptions, "Log service");
 
     [RelayCommand]
     Task EditVehicle() => Ui.GoTo($"{Routes.VehicleEdit}?id={_vehicleId}");
