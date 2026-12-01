@@ -88,6 +88,24 @@ public class FormattingTests
         Assert.Equal((distance, volume), Units.DefaultsForRegion(region));
     }
 
+    [Theory]
+    [InlineData(0, "same day")]
+    [InlineData(1, "1 day")]
+    [InlineData(14, "14 days")]
+    public void Days_reads_naturally(int days, string expected)
+    {
+        Assert.Equal(expected, DisplayFormat.Days(days));
+    }
+
+    [Theory]
+    [InlineData(Powertrain.Gasoline, true)]
+    [InlineData(Powertrain.PlugInHybrid, true)]
+    [InlineData(Powertrain.Electric, false)]
+    public void Oil_changes_apply_to_engines(Powertrain powertrain, bool expected)
+    {
+        Assert.Equal(expected, ServiceType.OilChange.AppliesTo(powertrain));
+    }
+
     [Fact]
     public void Vehicle_description_skips_blank_parts()
     {

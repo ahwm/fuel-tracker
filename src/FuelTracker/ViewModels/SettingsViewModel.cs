@@ -8,6 +8,8 @@ namespace FuelTracker.ViewModels;
 
 public partial class SettingsViewModel : ObservableObject
 {
+    static readonly Uri SourceUri = new("https://github.com/ahwm/fuel-tracker");
+
     readonly AppSettings _settings;
     readonly BackupService _backup;
 
@@ -20,6 +22,8 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     public string Version => $"Version {AppInfo.Current.VersionString} ({AppInfo.Current.BuildString})";
+
+    public string SourceLink => SourceUri.Host + SourceUri.AbsolutePath;
 
     [ObservableProperty]
     public partial int DistanceUnitIndex { get; set; }
@@ -45,6 +49,9 @@ public partial class SettingsViewModel : ObservableObject
             _settings.DefaultVolumeUnit = (VolumeUnit)value;
         }
     }
+
+    [RelayCommand]
+    Task OpenSource() => Ui.Guard(() => Browser.Default.OpenAsync(SourceUri, BrowserLaunchMode.SystemPreferred));
 
     [RelayCommand]
     Task Export() => Busy(async () =>

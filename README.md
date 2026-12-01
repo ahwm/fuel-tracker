@@ -7,6 +7,8 @@ A .NET MAUI (.NET 10) app for Android and iOS that tracks fuel mileage and EV ch
 - Multiple vehicles, each with its own name, year, make, model, trim, VIN, plate, powertrain and units.
 - Gas, diesel, hybrid, plug-in hybrid and electric. Plug-in hybrids log both fill-ups and charges.
 - Per-vehicle stats: average, last, best and worst efficiency, spend, average price, cost per mile/km, and a trend chart.
+- Service entries, starting with oil changes. A Maintenance card shows the last oil change and the distance and days since.
+- History shows the days since the previous entry of the same type.
 - Units: miles or km, US gallons, imperial gallons or liters. Shows mpg, mpg (UK), L/100 km, mi/kWh or kWh/100 km.
 - Changing a vehicle's units offers to convert its existing entries.
 - Export the database to a location the user picks (Files/iCloud Drive on iPhone, any document provider on Android). Import a backup to replace all data.

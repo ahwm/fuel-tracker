@@ -7,6 +7,7 @@
     <Color x:Key="Danger">#DC2626</Color>
     <Color x:Key="Fuel">#EA580C</Color>
     <Color x:Key="Charge">#2563EB</Color>
+    <Color x:Key="Service">#7C3AED</Color>
 
     <Color x:Key="PageLight">#F3F4F6</Color>
     <Color x:Key="PageDark">#0D1117</Color>

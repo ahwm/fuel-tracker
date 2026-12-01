@@ -2,6 +2,7 @@ using System.Globalization;
 using FuelTracker.Core.Formatting;
 using FuelTracker.Core.Models;
 using FuelTracker.Core.Stats;
+using FuelTracker.Services;
 
 namespace FuelTracker.ViewModels;
 
@@ -10,8 +11,58 @@ public static class Palette
     public static readonly Color Fuel = Color.FromArgb("#EA580C");
     public static readonly Color Charge = Color.FromArgb("#2563EB");
     public static readonly Color Overall = Color.FromArgb("#0F766E");
+    public static readonly Color Service = Color.FromArgb("#7C3AED");
 
-    public static Color For(EntryKind kind) => kind == EntryKind.Fuel ? Fuel : Charge;
+    public static Color For(EntryKind kind) => kind switch
+    {
+        EntryKind.Fuel => Fuel,
+        EntryKind.Charge => Charge,
+        _ => Service,
+    };
+}
+
+/// <summary>Something the driver can log for a vehicle, with the query that opens its form.</summary>
+public sealed record AddOption(string Label, string Query)
+{
+    public static List<AddOption> For(Vehicle vehicle)
+    {
+        var options = new List<AddOption>();
+        if (vehicle.Powertrain.UsesFuel())
+        {
+            options.Add(new("Fill-up", $"vehicleId={vehicle.Id}&kind={EntryKind.Fuel}"));
+        }
+
+        if (vehicle.Powertrain.UsesCharging())
+        {
+            options.Add(new("Charge", $"vehicleId={vehicle.Id}&kind={EntryKind.Charge}"));
+        }
+
+        options.AddRange(ServicesFor(vehicle));
+        return options;
+    }
+
+    public static IEnumerable<AddOption> ServicesFor(Vehicle vehicle) =>
+        Enum.GetValues<ServiceType>()
+            .Where(type => type.AppliesTo(vehicle.Powertrain))
+            .Select(type => new AddOption(
+                Choices.ServiceTypes[(int)type],
+                $"vehicleId={vehicle.Id}&kind={EntryKind.Service}&service={type}"));
+
+    /// <summary>Opens the only option's form, or asks which one when there are several.</summary>
+    public static async Task ChooseAndOpen(IReadOnlyList<AddOption> options, string title)
+    {
+        var option = options.Count == 1 ? options[0] : null;
+        if (options.Count > 1)
+        {
+            var label = await Ui.Choose(title, options.Select(o => o.Label).ToArray());
+            option = options.FirstOrDefault(o => o.Label == label);
+        }
+
+        if (option is not null)
+        {
+            await Ui.GoTo($"{Routes.EntryEdit}?{option.Query}");
+        }
+    }
 }
 
 /// <summary>A vehicle on the home list.</summary>
@@ -72,6 +123,11 @@ public sealed record StatSection(
             yield return ForKind(vehicle, stats.Charge, EntryKind.Charge);
         }
 
+        if (vehicle.Powertrain.UsesFuel() || stats.Service is not null)
+        {
+            yield return Maintenance(vehicle, stats);
+        }
+
         if (stats.EntryCount > 0)
         {
             yield return Overall(vehicle, stats);
@@ -123,6 +179,32 @@ public sealed record StatSection(
         return new StatSection(title, Palette.For(kind), Pair(tiles), chart, caption, note);
     }
 
+    static StatSection Maintenance(Vehicle vehicle, VehicleStats stats)
+    {
+        var tiles = new List<StatTile>();
+        var oilChange = stats.Service?.Last(ServiceType.OilChange);
+        if (oilChange is not null)
+        {
+            var driven = (stats.LastOdometer ?? oilChange.Odometer) - oilChange.Odometer;
+            var days = Math.Max(0, (DateTime.Today - oilChange.Date.Date).Days);
+            tiles.Add(new("Last oil change", oilChange.Date.ToString("d", CultureInfo.CurrentCulture)));
+            tiles.Add(new("At", DisplayFormat.Distance(oilChange.Odometer, vehicle.DistanceUnit)));
+            tiles.Add(new("Driven since", DisplayFormat.Distance(driven, vehicle.DistanceUnit)));
+            tiles.Add(new("Time since", DisplayFormat.Days(days)));
+        }
+
+        if (stats.Service is { } service)
+        {
+            tiles.Add(new("Services", service.EntryCount.ToString("N0", CultureInfo.CurrentCulture)));
+            tiles.Add(new("Spent", DisplayFormat.Money(service.TotalCost)));
+        }
+
+        var note = oilChange is null && vehicle.Powertrain.UsesFuel()
+            ? "Log an oil change to see how far and how long it's been since the last one."
+            : string.Empty;
+        return new StatSection("Maintenance", Palette.Service, Pair(tiles), [], string.Empty, note);
+    }
+
     static StatSection Overall(Vehicle vehicle, VehicleStats stats)
     {
         var tiles = new List<StatTile>
@@ -141,25 +223,34 @@ public sealed record StatSection(
         tiles.Chunk(2).Select(pair => new StatRow(pair[0], pair.Length > 1 ? pair[1] : null)).ToList();
 }
 
-/// <summary>One fill-up or charge in a history list.</summary>
-public sealed record EntryRow(int Id, EntryKind Kind, string Icon, Color Accent, string Title, string Subtitle, string Efficiency, string Flag)
+/// <summary>One fill-up, charge or service in a history list.</summary>
+/// <param name="Highlight">Efficiency for fill-ups and charges, distance since the last one for services.</param>
+public sealed record EntryRow(int Id, EntryKind Kind, string Icon, Color Accent, string Title, string Subtitle, string Highlight, string Flag)
 {
     public Color AccentSoft => Accent.WithAlpha(0.15f);
 
-    public static List<EntryRow> CreateAll(IEnumerable<LogEntry> entries, Vehicle vehicle, VehicleStats stats)
+    /// <param name="allEntries">Every entry for the vehicle, so rows can find the entry before them even when only some are shown.</param>
+    public static List<EntryRow> CreateAll(IEnumerable<LogEntry> entries, IEnumerable<LogEntry> allEntries, Vehicle vehicle, VehicleStats stats)
     {
         var points = new[] { stats.Fuel, stats.Charge }
             .Where(s => s is not null)
             .SelectMany(s => s!.Points)
             .ToDictionary(p => p.EntryId);
-        return entries.Select(e => Create(e, vehicle, points)).ToList();
+        var previous = StatsCalculator.PreviousEntries(allEntries);
+        return entries.Select(e => Create(e, vehicle, points, previous)).ToList();
     }
 
-    static EntryRow Create(LogEntry entry, Vehicle vehicle, IReadOnlyDictionary<int, EfficiencyPoint> points)
+    static EntryRow Create(
+        LogEntry entry,
+        Vehicle vehicle,
+        IReadOnlyDictionary<int, EfficiencyPoint> points,
+        IReadOnlyDictionary<int, LogEntry> previousEntries)
     {
-        var isFuel = entry.Kind == EntryKind.Fuel;
+        var previous = previousEntries.GetValueOrDefault(entry.Id);
 
-        var title = DisplayFormat.Quantity(entry.Quantity, entry.Kind, vehicle.VolumeUnit);
+        var title = entry.Kind == EntryKind.Service
+            ? Choices.ServiceTypes[(int)(entry.ServiceType ?? ServiceType.OilChange)]
+            : DisplayFormat.Quantity(entry.Quantity, entry.Kind, vehicle.VolumeUnit);
         if (entry.TotalCost is decimal cost)
         {
             title += " · " + DisplayFormat.Money(cost);
@@ -170,6 +261,11 @@ public sealed record EntryRow(int Id, EntryKind Kind, string Icon, Color Accent,
             entry.Date.ToString("d", CultureInfo.CurrentCulture),
             DisplayFormat.Distance(entry.Odometer, vehicle.DistanceUnit),
         };
+        if (previous is not null)
+        {
+            subtitle.Add(DisplayFormat.Days((entry.Date.Date - previous.Date.Date).Days));
+        }
+
         if (entry.ChargerType is ChargerType charger)
         {
             subtitle.Add(Choices.ChargerTypesShort[(int)charger]);
@@ -180,15 +276,33 @@ public sealed record EntryRow(int Id, EntryKind Kind, string Icon, Color Accent,
             subtitle.Add(entry.Location.Trim());
         }
 
-        var efficiency = points.TryGetValue(entry.Id, out var point)
-            ? DisplayFormat.Efficiency(point.DistancePerUnit, entry.Kind, vehicle.DistanceUnit, vehicle.VolumeUnit)
-            : string.Empty;
+        string highlight;
+        if (entry.Kind == EntryKind.Service)
+        {
+            highlight = previous is null
+                ? string.Empty
+                : "+" + DisplayFormat.Distance(entry.Odometer - previous.Odometer, vehicle.DistanceUnit);
+        }
+        else
+        {
+            highlight = points.TryGetValue(entry.Id, out var point)
+                ? DisplayFormat.Efficiency(point.DistancePerUnit, entry.Kind, vehicle.DistanceUnit, vehicle.VolumeUnit)
+                : string.Empty;
+        }
 
-        var flag = !entry.IsFull ? "Partial"
+        var flag = entry.Kind == EntryKind.Service ? string.Empty
+            : !entry.IsFull ? "Partial"
             : entry.MissedPrevious ? "Missed previous"
             : string.Empty;
 
-        return new EntryRow(entry.Id, entry.Kind, isFuel ? "⛽" : "⚡", Palette.For(entry.Kind),
-            title, string.Join(" · ", subtitle), efficiency, flag);
+        var icon = entry.Kind switch
+        {
+            EntryKind.Fuel => "⛽",
+            EntryKind.Charge => "⚡",
+            _ => "🛢️",
+        };
+
+        return new EntryRow(entry.Id, entry.Kind, icon, Palette.For(entry.Kind),
+            title, string.Join(" · ", subtitle), highlight, flag);
     }
 }
